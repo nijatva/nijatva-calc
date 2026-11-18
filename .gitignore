@@ -1,0 +1,17 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+# Release signing keys never go in git. The debug key below is committed on purpose.
+*.keystore
+*.jks
+!keystore/nijatva-debug.jks
+hs_err_pid*.log

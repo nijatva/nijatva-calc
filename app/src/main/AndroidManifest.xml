@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      There is deliberately no <uses-permission> here. Not INTERNET, not storage,
+      not vibration (haptics go through performHapticFeedback, which needs none).
+      The Developer card prints "No INTERNET permission" only because that is true.
+    -->
+
+    <!--
+      The signature AAR declares no targetSdkVersion, and the manifest merger reads that
+      as "targetSdk < 4", which silently adds READ_PHONE_STATE, READ_EXTERNAL_STORAGE and
+      WRITE_EXTERNAL_STORAGE to any app that depends on it. These three lines take them
+      back out. They can go once nijatva-core's signature manifest declares
+      <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" /> — see
+      NOTES.md, "What to fix in nijatva-core".
+    -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.NijatvaCalc">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.NijatvaCalc"
+            android:windowSoftInputMode="stateAlwaysHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Nijatva signature: who made this build, for anyone who inspects the APK -->
+        <meta-data android:name="developer.name" android:value="Vasudev Dangaya" />
+        <meta-data android:name="developer.origin" android:value="India" />
+        <meta-data android:name="developer.site" android:value="https://vasudev-work.github.io" />
+        <meta-data android:name="nijatva.suite" android:value="Nijatva" />
+        <meta-data android:name="nijatva.signature" android:value="com.nijatva.signature" />
+
+    </application>
+</manifest>
