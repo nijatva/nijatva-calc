@@ -2,6 +2,9 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Fails the build if Play Services or Firebase is anywhere on the classpath.
+    // Comes from the sibling clone of nijatva/no-gms-check (see settings.gradle.kts).
+    id("in.nijatva.no-gms-check")
 }
 
 android {
@@ -11,10 +14,12 @@ android {
 
     defaultConfig {
         applicationId = "com.nijatva.calc"
-        minSdk = 24
+        // 26, like the rest of the suite: adaptive icons arrive with API 26, so the
+        // shared icon set in nijatva-design needs no PNG fallbacks.
+        minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         resourceConfigurations += listOf("en")
         // The engine is plain Kotlin and the UI is Compose: there is nothing to
         // configure here, and no test runner beyond JUnit for the engine.
@@ -46,7 +51,29 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("nijatva")
+            // The suite key is never committed. Supply it in the environment and this
+            // signs with it; without it the release APK stays unsigned, which is honest:
+            // the suite index refuses a debug-signed or unsigned APK rather than
+            // publishing it under the wrong signer.
+            val keyStorePath = System.getenv("NIJATVA_KEYSTORE")
+            val keyStorePassword = System.getenv("NIJATVA_KEYSTORE_PASSWORD")
+            val keyAliasName = System.getenv("NIJATVA_KEY_ALIAS")
+            val keyPasswordValue = System.getenv("NIJATVA_KEY_PASSWORD")
+            if (keyStorePath != null && keyStorePassword != null &&
+                keyAliasName != null && keyPasswordValue != null
+            ) {
+                val suiteKey = rootProject.file(keyStorePath)
+                if (suiteKey.exists()) {
+                    signingConfig = signingConfigs.create("suite") {
+                        storeFile = suiteKey
+                        storePassword = keyStorePassword
+                        keyAlias = keyAliasName
+                        keyPassword = keyPasswordValue
+                    }
+                } else {
+                    logger.warn("NIJATVA_KEYSTORE is set but $keyStorePath is not there; release stays unsigned")
+                }
+            }
         }
     }
 

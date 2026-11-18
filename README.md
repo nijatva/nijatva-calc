@@ -1,6 +1,6 @@
 # Nijatva Calculator
 
-`com.nijatva.calc` · Kotlin · Jetpack Compose · Material 3 · **no permissions at all**
+`com.nijatva.calc` · Kotlin · Jetpack Compose · Material 3 · minSdk 26 · **no permissions at all**
 
 A calculator that does the whole sum, not one keypress at a time. You type the
 expression — brackets, powers, functions — and the answer updates under it as you go.
@@ -61,6 +61,18 @@ shows.
 `performHapticFeedback`). Keep screen on while you work. Long-press the answer to copy
 it. Long-press ⌫ to wipe the entry. Two panes in landscape. Nothing to sign in to.
 
+## Where it sits in the suite
+
+| Repository | What this app takes from it |
+| --- | --- |
+| `nijatva-core` | The signature kit: the shared Appearance and Developer screens, and the one theme store every app reads |
+| `nijatva-design` | The launcher icon — `icons/calc/`, the indigo tile with the white calculator glyph, vectors only, plus the Android 13 monochrome layer |
+| `no-gms-check` | The Gradle guard that fails the build if Play Services or Firebase reaches any classpath, directly or transitively |
+| `nijatva-suite` | The app index the store client reads. It takes a **signed release** with a version tag; a debug APK is refused by name |
+
+minSdk is 26 for the same reason the rest of the suite is: adaptive icons arrive with
+API 26, so the shared icon set needs no PNG fallbacks at five densities.
+
 ## Build
 
 The Appearance and Developer screens come from the shared kit in **nijatva-core**, so
@@ -76,12 +88,30 @@ Then:
 ```sh
 ./gradlew :app:assembleDebug          # APK in app/build/outputs/apk/debug/
 ./gradlew :app:testDebugUnitTest      # 22 engine and formatting tests
+./gradlew :app:checkNoGms             # no Play Services, no Firebase
 ```
 
-Needs JDK 17 and the Android SDK for API 35 (`compileSdk 35`, `minSdk 24`). If you would
-rather not publish anything, either drop `signature-release.aar` into `app/libs/` and
-swap the dependency for `implementation(files("libs/signature-release.aar"))`, or use a
-composite build with `includeBuild("../nijatva-core")`.
+Needs JDK 17 and the Android SDK for API 35 (`compileSdk 35`, `minSdk 26`), plus the
+suite checked out side by side — `../nijatva-core` for the signature kit and
+`../no-gms-check` for the guard. Without the second, the guard is skipped rather than
+the build failing on a missing directory.
+
+**Release signing.** The suite key is never in a repository. `assembleRelease` reads it
+from the environment and stays unsigned when it is absent:
+
+```sh
+NIJATVA_KEYSTORE=/path/to/nijatva-release.jks \
+NIJATVA_KEYSTORE_PASSWORD=... NIJATVA_KEY_ALIAS=... NIJATVA_KEY_PASSWORD=... \
+./gradlew :app:assembleRelease
+```
+
+That is deliberate: an APK signed with the committed debug key must not end up in a
+release, because the index records a signer per app for good.
+
+If you would rather not publish the kit at all, either drop `signature-release.aar` into
+`app/libs/` and swap the dependency for
+`implementation(files("libs/signature-release.aar"))`, or use a composite build with
+`includeBuild("../nijatva-core")`.
 
 ## How it is put together
 
@@ -100,6 +130,7 @@ app/src/main/java/com/nijatva/calc/
     ├── Keypad.kt                keys as data, one button composable
     └── Sheets.kt                history sheet and settings sheet
 app/src/test/java/com/nijatva/calc/engine/   22 tests, plain JVM, no emulator
+app/src/main/res/drawable/ic_launcher_*.xml  the suite icon, from nijatva-design
 ```
 
 The engine is plain Kotlin with no Android imports, which is why the unit tests exercise

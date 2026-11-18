@@ -109,3 +109,38 @@ The honest list, cheapest first. Each one is a feature the current code makes ro
   database, and it keeps the APK small and the dependency list short.
 - **No `ViewModel` for theme.** Theme and accent are read from the suite store; adding a
   second copy would be the bug the shared kit exists to prevent.
+
+## Getting into the suite index
+
+`nijatva-suite/index-v1.json` is what the store client reads. `INDEX-SETUP.md` there says
+what an APK must be before it can go in, and this app now meets most of it:
+
+| Gate | This app |
+| --- | --- |
+| Not a debug build | Release builds are non-debuggable; the debug APK is a separate `applicationId` (`com.nijatva.calc.debug`) |
+| No Play Services, Firebase, ads, billing | `no-gms-check` fails the build on any of them |
+| No `MANAGE_EXTERNAL_STORAGE`, no `BILLING` | No permissions at all |
+| `targetSdkVersion` ≥ 34 | 35 |
+| One APK per release, tagged `v1.2.0` | Done for `v1.0.0` and `v1.0.1`, but both are debug APKs, so both will be refused |
+| Signed with the suite key | **This is the missing piece.** The key is not in any repository, and it must not be |
+
+So the remaining step is a release build with the real key, and a tag:
+
+```sh
+NIJATVA_KEYSTORE=/path/to/nijatva-release.jks \
+NIJATVA_KEYSTORE_PASSWORD=... NIJATVA_KEY_ALIAS=... NIJATVA_KEY_PASSWORD=... \
+./gradlew :app:assembleRelease
+```
+
+then attach `app/build/outputs/apk/release/app-release.apk` to a `v1.0.2` release as the
+only APK. The first indexed version fixes the signer for this package for good, so it
+should be the suite key, with the certificate subject the index expects
+(`CN=..., O=..., C=IN`).
+
+Two smaller things worth knowing:
+
+- The generator reads public repositories anonymously, so this repository has to be
+  public before the index can see its releases. It is private today.
+- `nijatva-suite/tools/index-policy.json` has per-app overrides; nothing is needed for a
+  calculator, but `extraBannedDex` is where a string would go if some library ever
+  needed watching.

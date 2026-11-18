@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 — suite wiring
+
+- Launcher icon is now the shared one from `nijatva-design` (`icons/calc/`): indigo tile,
+  white calculator glyph, vectors only, with the Android 13 monochrome layer. The five
+  PNG densities are gone.
+- `minSdk` 24 → 26, matching the suite, which is what lets the icon be vectors only.
+- The build runs `in.nijatva.no-gms-check`: Play Services or Firebase anywhere on the
+  classpath, transitively included, fails the build.
+- Release builds take the signing key from the environment (`NIJATVA_KEYSTORE`,
+  `NIJATVA_KEYSTORE_PASSWORD`, `NIJATVA_KEY_ALIAS`, `NIJATVA_KEY_PASSWORD`) and stay
+  unsigned without it, so a debug-signed APK can never be published by accident.
+- CI (`.github/workflows/build.yml`): tests, debug APK, signature check, and a check
+  that the APK declares zero permissions.
+
 ## 1.0.0 — first release
 
 The first Nijatva Calculator: `com.nijatva.calc`, Kotlin, Jetpack Compose, Material 3,
